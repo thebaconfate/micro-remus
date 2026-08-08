@@ -4,13 +4,12 @@
 #include "location.h"
 #include "operand.h"
 #include "remus.h"
+#include "stringcompare.h"
 #include "types.h"
 #include "value.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-#define STREQ(a, b) (strcmp((a), (b)) == 0)
 
 static void intrsuction_handle_alloc_mono(Remus *remus,
                                           DeploymentId current_deployment_id) {
@@ -146,13 +145,16 @@ static void instruction_handle_consume(Instruction *command, Remus *remus,
 static void instruction_handle_global(Instruction *command, Remus *remus,
                                       DeploymentId current_deployment_id) {
   Global global = command->as.global;
-  ValueOption signal = remus_get_signal(remus, global.name);
-  if (signal == NULL) {
+  Signal signal = remus_get_signal(remus, global.name);
+  if (signal.value_option == NULL) {
     fprintf(stderr, "Error: Expected a value for the global signal %s\n",
             global.name);
     exit(EXIT_FAILURE);
   }
-  remus_write(remus, current_deployment_id, *signal);
+  remus_write(remus, current_deployment_id, *signal.value_option);
+  if (signal.origin == HARDWARE) {
+    free(signal.value_option);
+  }
   remus_increment_pc(remus, current_deployment_id);
   remus_react(remus, current_deployment_id);
 }

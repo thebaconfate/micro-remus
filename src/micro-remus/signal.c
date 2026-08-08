@@ -1,5 +1,6 @@
 #include "signal.h"
 #include "hash_table.h"
+#include <stdio.h>
 
 SignalEnvironment signal_new() { return NULL; }
 
@@ -9,6 +10,7 @@ void signal_free(SignalEnvironment *signal_environment) {
 
 ValueOption signal_get(const SignalEnvironment signal_environment,
                        Name signal_name) {
+  size_t count = ht_size(signal_environment);
   return (ValueOption)ht_get(signal_environment, signal_name,
                              strlen(signal_name));
 }

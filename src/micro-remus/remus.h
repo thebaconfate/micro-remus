@@ -3,6 +3,7 @@
 
 #include "abstractions.h"
 #include "deployment.h"
+#include "hardware.h"
 #include "instruction.h"
 #include "location.h"
 #include "program.h"
@@ -14,14 +15,21 @@
 #include <stdint.h>
 
 typedef struct Remus {
-  // Hardware hardware
+  Hardware *hardware;
   DeploymentId main_deployment_id;
   Reactors reactors;
   Deployments deployments;
   SignalEnvironment global_signals;
 } Remus;
 
-Remus remus_new(Program program);
+typedef enum { SIGNAL_ENVIRONMENT, HARDWARE, NONE } SignalOrigin;
+
+typedef struct Signal {
+  SignalOrigin origin;
+  ValueOption value_option;
+} Signal;
+
+Remus remus_new(Program program, Hardware *hardware);
 void remus_start(Remus *remus, void (*sleep)(uint32_t ms));
 
 /*----------- reactors -------------*/
@@ -31,7 +39,7 @@ void remus_deploy(Remus *remus, Name reactor_name, DeploymentId deployment_id,
 
 /*----------- signals -------------*/
 
-ValueOption remus_get_signal(Remus *remus, Name signal_name);
+Signal remus_get_signal(Remus *remus, Name signal_name);
 
 /*----------- deployments -------------*/
 

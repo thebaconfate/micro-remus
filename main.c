@@ -1,16 +1,20 @@
-
-#include "src/micro-remus/branch.h"
 #include "src/micro-remus/hardware.h"
 #include "src/micro-remus/program.h"
-#include "src/micro-remus/types.h"
-#include "src/micro-remus/value.h"
+#include "src/micro-remus/reactors.h"
+#include "src/micro-remus/remus.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <threads.h>
+#include <time.h>
 
 int read_int;
 int out_int;
 Program program;
 Hardware hardware;
+
+static void *ipts[1];
+static void *opts[1];
 
 void update_read(void *ptr) {
   int *int_ptr = (int *)ptr;
@@ -20,30 +24,28 @@ void update_read(void *ptr) {
 
 void update_write(void *ptr) {
   int *intptr = (int *)ptr;
-  printf("value %d", *intptr);
+  printf("value %d\n", *intptr);
 }
 
-void setup() {
-  read_int = rand();
-  void *ipts[] = {&read_int};
-  void *opts[] = {&out_int};
-  void *iupts[] = {update_read};
-  void *oupts[] = {update_write};
-  hardware = (Hardware){.input_len = 1,
-                        .inputs = ipts,
-                        .input_updaters = iupts,
-                        .outputs = opts,
-                        .output_len = 1,
-                        .output_updaters = oupts};
+void sleep(uint32_t ms) {
+  struct timespec duration = {.tv_sec = 0, .tv_nsec = (long)ms * 10};
+  struct timespec rem;
+
+  while (thrd_sleep(&duration, &rem) == -1)
+    duration = rem;
 }
 
 int main() {
 
-  printf("settup\n");
-  setup();
-  hardware.input_updaters[0]();
+  printf("setting up...\n");
 
-  printf("branch created\n");
+  Hardware hardware = (Hardware){};
+  Program program = program_new(reactors_new());
+  Remus remus = remus_new(program, &hardware);
+
+  remus_start(&remus, sleep);
+
+  printf("Finished program\n");
 
   return 0;
 }

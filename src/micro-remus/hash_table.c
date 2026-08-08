@@ -21,10 +21,12 @@ void ht_put(HashTable *hash_table, const void *key, size_t key_len, void *val,
   }
 }
 
-void *ht_get(HashTable hash_table, const void *key, size_t key_len) {
+void *ht_get(const HashTable hash_table, const void *key, size_t key_len) {
   Entry *entry = NULL;
   HASH_FIND(hh, hash_table, key, key_len, entry);
-  return entry->val;
+  if (entry != NULL)
+    return entry->val;
+  return NULL;
 }
 
 void ht_free(HashTable *table, void (*free_val)(void *)) {
@@ -39,3 +41,5 @@ void ht_free(HashTable *table, void (*free_val)(void *)) {
   }
   *table = NULL;
 }
+
+size_t ht_size(const HashTable table) { return HASH_COUNT(table); }

@@ -2,6 +2,7 @@
 #include "remus.h"
 #include "abstractions.h"
 #include "deployment.h"
+#include "hardware.h"
 #include "instruction.h"
 #include "reactor.h"
 #include "reactors.h"
@@ -20,7 +21,7 @@ static DeploymentIdOption remus_get_return_address(Remus *remus,
                                                    DeploymentId deployment_id);
 static bool remus_get_dirty_bit(Remus *remus, DeploymentId deployment_id);
 
-Remus remus_new(Program program) {
+Remus remus_new(Program program, Hardware *hardware) {
   DeploymentId main_deployment_id = 1;
   Deployments deployments = deployments_new();
   SignalEnvironment global_signals = signal_new();
@@ -28,57 +29,48 @@ Remus remus_new(Program program) {
   signal_put(&global_signals, "time",
              (Value){.type = VAL_NUMBER, .as.number = 0});
 
-  return (Remus){.main_deployment_id = main_deployment_id,
+  return (Remus){.hardware = hardware,
+                 .main_deployment_id = main_deployment_id,
                  .reactors = reactors,
                  .deployments = deployments,
                  .global_signals = global_signals};
 }
 
 void remus_start(Remus *remus, void (*sleep)(uint32_t ms)) {
-  remus_increment_time(remus);
-  remus_initialize_pc(remus, remus->main_deployment_id);
-  remus_set_dirty_bit(remus, remus->main_deployment_id, true);
-  remus_react(remus, remus->main_deployment_id);
-  Outputs outputs = remus_get_outputs(remus, remus->main_deployment_id);
-  remus_actuate(remus, outputs);
-  sleep(1000);
+  int i = 0;
+  while (i < 10) {
+    remus_increment_time(remus);
+    remus_initialize_pc(remus, remus->main_deployment_id);
+    remus_set_dirty_bit(remus, remus->main_deployment_id, true);
+    remus_react(remus, remus->main_deployment_id);
+    Outputs outputs = remus_get_outputs(remus, remus->main_deployment_id);
+    remus_actuate(remus, outputs);
+    sleep(1000);
+    i++;
+  }
 }
 
 static Number remus_increment_time(Remus *remus) {
-  ValueOption time_option = remus_get_signal(remus, "time");
+  Signal time_signal = remus_get_signal(remus, "time");
+  ValueOption time_option = time_signal.value_option;
   if (time_option == NULL) {
     fprintf(stderr, "Error: expected time signal, gotten NULL\n");
     exit(EXIT_FAILURE);
   }
   if (time_option->type != VAL_NUMBER) {
-    fprintf(stderr, "Error: expected a nuumber in the time signal, gotten %s",
+    fprintf(stderr, "Error: expected a number in the time signal, gotten %s\n",
             value_type_to_string(time_option->type));
     exit(EXIT_FAILURE);
   }
   return time_option->as.number++;
 }
 static void remus_actuate(Remus *remus, Outputs outputs) {
-  size_t val_len = 0;
-
   for (size_t i = 0; i < outputs.len; i++) {
-    if (outputs.storage[i] != NULL)
-      val_len++;
-  }
-
-  Value *val = malloc(sizeof(Value) * val_len);
-  val_len = 0;
-  for (size_t i = 0; i < outputs.len; i++) {
-    if (outputs.storage[i] != NULL) {
-      val[val_len] = *outputs.storage[i];
-      val_len++;
+    if (outputs.storage[i] != NULL &&
+        remus->hardware->output_updaters[i] != NULL) {
+      remus->hardware->output_updaters[i](outputs.storage[i]);
     }
   }
-
-  printf("[");
-  for (size_t i = 0; i < val_len - 1; i++) {
-    print_value(&val[i]);
-  }
-  printf("]\n");
 }
 
 /*----------- reactors -------------*/
@@ -99,14 +91,18 @@ void remus_deploy(Remus *remus, Name reactor_name, DeploymentId deployment_id,
 
 /*----------- signals -------------*/
 
-ValueOption remus_get_signal(Remus *remus, Name signal_name) {
+Signal remus_get_signal(Remus *remus, Name signal_name) {
   ValueOption signal_option = signal_get(remus->global_signals, signal_name);
+  printf("Signal %s gotten == NULL: %b\n", signal_name, signal_option == NULL);
   if (signal_option != NULL) {
-    return signal_option;
-  } else {
-    // TODO: read signal from the hardware
-    return NULL;
+    return (Signal){.origin = SIGNAL_ENVIRONMENT,
+                    .value_option = signal_option};
   }
+  signal_option = hardware_read(remus->hardware, signal_name);
+  if (signal_option != NULL) {
+    return (Signal){.origin = HARDWARE, .value_option = signal_option};
+  }
+  return (Signal){.origin = NONE, .value_option = NULL};
 }
 
 /*----------- deployments -------------*/
@@ -114,7 +110,7 @@ ValueOption remus_get_signal(Remus *remus, Name signal_name) {
 Deployment *remus_get_deployment(Remus *remus, DeploymentId deployment_id) {
   Deployment *deployment = deployments_get(remus->deployments, deployment_id);
   if (deployment == NULL) {
-    fprintf(stderr, "Error: could not find deployment %zu\n", deployment_id);
+    fprintf(stderr, "Error: Could not find deployment %zu\n", deployment_id);
     exit(EXIT_FAILURE);
   }
   return deployment;
