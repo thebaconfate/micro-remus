@@ -7,7 +7,7 @@
 
 typedef size_t Number;
 typedef bool Boolean;
-typedef char *Name;
+typedef const char *Name;
 typedef Number DeploymentId;
 
 #endif

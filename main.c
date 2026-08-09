@@ -1,3 +1,4 @@
+#include "chaai.h"
 #include "src/micro-remus/hardware.h"
 #include "src/micro-remus/program.h"
 #include "src/micro-remus/reactors.h"
@@ -43,6 +44,7 @@ int main() {
   Program program = program_new(reactors_new());
   Remus remus = remus_new(program, &hardware);
 
+  init_remus_deployments(&remus);
   remus_start(&remus, sleep);
 
   printf("Finished program\n");

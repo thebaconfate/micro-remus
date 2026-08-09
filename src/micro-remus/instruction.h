@@ -7,21 +7,21 @@
 #include "value.h"
 
 typedef enum {
-  CMD_ALLOC_MONO,
-  CMD_DEF_RHO,
-  CMD_ALLOC_RHO,
-  CMD_TRAMPOLINE,
-  CMD_SUPPLY,
-  CMD_UPDATE,
-  CMD_SCAN,
-  CMD_REACT,
-  CMD_CONSUME,
-  CMD_READ,
-  CMD_GLOBAL,
-  CMD_SINK,
-  CMD_MAKE_POLY,
-  CMD_ALLOC_POLY,
-  CMD_PRIMITIVE
+  I_ALLOC_MONO,
+  I_DEF_RHO,
+  I_ALLOC_RHO,
+  I_TRAMPOLINE,
+  I_SUPPLY,
+  I_UPDATE,
+  I_SCAN,
+  I_REACT,
+  I_CONSUME,
+  I_READ,
+  I_GLOBAL,
+  I_SINK,
+  I_MAKE_POLY,
+  I_ALLOC_POLY,
+  I_PRIMITIVE
 } InstructionTag;
 
 typedef struct AllocMono {
@@ -114,20 +114,20 @@ typedef struct Instructions {
 } Instructions;
 
 #define INSTRUCTION_LIST(X)                                                    \
-  X(alloc_mono, CMD_ALLOC_MONO, AllocMono)                                     \
-  X(def_rho, CMD_DEF_RHO, DefRho)                                              \
-  X(alloc_rho, CMD_ALLOC_RHO, AllocRho)                                        \
-  X(trampoline, CMD_TRAMPOLINE, Trampoline)                                    \
-  X(supply, CMD_SUPPLY, Supply)                                                \
-  X(update, CMD_UPDATE, Update)                                                \
-  X(scan, CMD_SCAN, Scan)                                                      \
-  X(react, CMD_REACT, React)                                                   \
-  X(consume, CMD_CONSUME, Consume)                                             \
-  X(read, CMD_READ, Read)                                                      \
-  X(global, CMD_GLOBAL, Global)                                                \
-  X(sink, CMD_SINK, Sink)                                                      \
-  X(alloc_poly, CMD_ALLOC_POLY, AllocPoly)                                     \
-  X(primitive, CMD_PRIMITIVE, Primitive)
+  X(alloc_mono, I_ALLOC_MONO, AllocMono)                                       \
+  X(def_rho, I_DEF_RHO, DefRho)                                                \
+  X(alloc_rho, I_ALLOC_RHO, AllocRho)                                          \
+  X(trampoline, I_TRAMPOLINE, Trampoline)                                      \
+  X(supply, I_SUPPLY, Supply)                                                  \
+  X(update, I_UPDATE, Update)                                                  \
+  X(scan, I_SCAN, Scan)                                                        \
+  X(react, I_REACT, React)                                                     \
+  X(consume, I_CONSUME, Consume)                                               \
+  X(read, I_READ, Read)                                                        \
+  X(global, I_GLOBAL, Global)                                                  \
+  X(sink, I_SINK, Sink)                                                        \
+  X(alloc_poly, I_ALLOC_POLY, AllocPoly)                                       \
+  X(primitive, I_PRIMITIVE, Primitive)
 
 #define MAKE_INSTR_CONSTRUCTOR(name, tag_enum, struct_type)                    \
   static inline Instruction inst_##name(struct_type payload) {                 \

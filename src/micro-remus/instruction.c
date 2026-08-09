@@ -443,49 +443,49 @@ void instruction_execute(Instruction *command,
                          DeploymentId current_deployment_id, Remus *remus) {
   ValueOption option;
   switch (command->tag) {
-  case CMD_ALLOC_MONO:
+  case I_ALLOC_MONO:
     intrsuction_handle_alloc_mono(remus, current_deployment_id);
     break;
-  case CMD_DEF_RHO:
+  case I_DEF_RHO:
     instruction_handle_def_rho(command, remus, current_deployment_id);
     break;
-  case CMD_ALLOC_RHO:
+  case I_ALLOC_RHO:
     instruction_handle_alloc_rho(remus, current_deployment_id);
     break;
-  case CMD_TRAMPOLINE:
+  case I_TRAMPOLINE:
     instruction_handle_trampoline(command, remus, current_deployment_id);
     break;
-  case CMD_SUPPLY:
+  case I_SUPPLY:
     instruction_handle_supply(command, remus, current_deployment_id);
     break;
-  case CMD_UPDATE:
+  case I_UPDATE:
     instruction_handle_update(command, remus, current_deployment_id);
     break;
-  case CMD_SCAN:
+  case I_SCAN:
     instruction_handle_scan(command, remus, current_deployment_id);
     break;
-  case CMD_REACT:
+  case I_REACT:
     instruction_handle_react(command, remus, current_deployment_id);
     break;
-  case CMD_CONSUME:
+  case I_CONSUME:
     instruction_handle_consume(command, remus, current_deployment_id);
     break;
-  case CMD_GLOBAL:
+  case I_GLOBAL:
     instruction_handle_global(command, remus, current_deployment_id);
     break;
-  case CMD_READ:
+  case I_READ:
     instruction_handle_read(command, remus, current_deployment_id);
     break;
-  case CMD_SINK:
+  case I_SINK:
     instruction_handle_sink(command, remus, current_deployment_id);
     break;
-  case CMD_MAKE_POLY:
+  case I_MAKE_POLY:
     instruction_handle_make_poly(remus, current_deployment_id);
     break;
-  case CMD_ALLOC_POLY:
+  case I_ALLOC_POLY:
     instruction_handle_alloc_poly(command, remus, current_deployment_id);
     break;
-  case CMD_PRIMITIVE:
+  case I_PRIMITIVE:
     instruction_handle_primitive(command, remus, current_deployment_id);
     break;
   default:

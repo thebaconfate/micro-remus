@@ -93,7 +93,7 @@ void remus_deploy(Remus *remus, Name reactor_name, DeploymentId deployment_id,
 
 Signal remus_get_signal(Remus *remus, Name signal_name) {
   ValueOption signal_option = signal_get(remus->global_signals, signal_name);
-  printf("Signal %s gotten == NULL: %b\n", signal_name, signal_option == NULL);
+  printf("Signal %s gotten == NULL: %d\n", signal_name, signal_option == NULL);
   if (signal_option != NULL) {
     return (Signal){.origin = SIGNAL_ENVIRONMENT,
                     .value_option = signal_option};
