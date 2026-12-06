@@ -16,11 +16,14 @@ typedef struct Program {
 typedef struct Slot {
   ValueOption value;
   bool initialized;
+  bool changed;
 } Slot;
 
 typedef struct Deployment {
   ReactorRef reactor;
   bool is_deployed;
+  bool dirty;
+  bool reacted;
   Slot *input_memory;
   Slot *deployment_memory;
   Slot *reaction_memory;
@@ -32,7 +35,7 @@ typedef struct Memory {
   size_t slot_count;
   Deployment *deployments;
   size_t deployment_count;
-  ValueOption *globals;
+  Slot *globals;
   ValueOption *sinks;
   size_t next_free_slot;
   size_t next_deployment;

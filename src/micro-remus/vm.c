@@ -27,6 +27,8 @@ bool deploy_reactor(Memory *memory, const Program *program,
   Deployment *deployment = &memory->deployments[memory->next_deployment];
   deployment->reactor = reactor_ref;
   deployment->is_deployed = false;
+  deployment->dirty = true;
+  deployment->reacted = false;
   deployment->input_memory = &memory->slots[memory->next_free_slot];
   deployment->deployment_memory =
       deployment->input_memory + reactor->input_count;
@@ -64,6 +66,16 @@ static ValueOption resolve_operand(Deployment *deployment,
   return (ValueOption){0};
 }
 
+static bool operand_changed(Deployment *deployment, const Operand *operand) {
+  switch (operand->tag) {
+  case OP_LOCATION:
+    return location_slot(deployment, operand->as.location)->changed;
+  case OP_VALUE:
+    return false;
+  }
+  return false;
+}
+
 static bool execute_allocmono(const InstrAllocMono *instruction, Memory *memory,
                               Slot *destination, const Program *program) {
   ReactorRef reactor_ref = instruction->reactor;
@@ -77,7 +89,8 @@ static bool execute_allocmono(const InstrAllocMono *instruction, Memory *memory,
 
 static bool execute_lookup(const InstrLookup *instruction, Memory *memory,
                            Slot *destination) {
-  destination->value = memory->globals[instruction->global];
+  destination->value = memory->globals[instruction->global].value;
+  destination->changed = memory->globals[instruction->global].changed;
   return true;
 }
 
@@ -88,6 +101,9 @@ static bool execute_supply(const InstrSupply *instruction, Memory *memory,
   Deployment *remote_deployment = &memory->deployments[remote_deployment_index];
   Slot *remote_input = &remote_deployment->input_memory[instruction->input];
   remote_input->value = resolve_operand(deployment, &instruction->operand);
+  remote_input->changed = operand_changed(deployment, &instruction->operand);
+  if (remote_input->changed)
+    remote_deployment->dirty = true;
   return true;
 }
 
@@ -95,6 +111,13 @@ static bool execute_react(const InstrReact *instruction, Memory *memory,
                           Deployment *deployment, const Program *program) {
   Slot *reference_slot = location_slot(deployment, instruction->deployment);
   DeploymentIndex remote_deployment_index = reference_slot->value.as.deployment;
+  Deployment *remote_deployment = &memory->deployments[remote_deployment_index];
+  if (!remote_deployment->dirty) {
+    remote_deployment->reacted = false;
+    return true;
+  }
+  remote_deployment->dirty = false;
+  remote_deployment->reacted = true;
   return evaluate_reactor(memory, program, remote_deployment_index);
 }
 
@@ -106,12 +129,14 @@ static bool execute_consume(const InstrConsume *instruction, Memory *memory,
 
   Slot *remote_output = &remote_deployment->output_memory[instruction->output];
   destination->value = remote_output->value;
+  destination->changed = remote_deployment->reacted;
   return true;
 }
 
 static bool execute_sink(const InstrSink *instruction, Deployment *deployment) {
   Slot *sink = &deployment->output_memory[instruction->output];
   sink->value = resolve_operand(deployment, &instruction->operand);
+  sink->changed = operand_changed(deployment, &instruction->operand);
   return true;
 }
 
@@ -120,6 +145,7 @@ static bool execute_constant(const InstrConstant *instruction,
   if (!destination->initialized) {
     destination->initialized = true;
     destination->value = instruction->value;
+    destination->changed = true;
   }
   return true;
 }
@@ -128,6 +154,7 @@ static bool execute_write(const InstrWrite *instruction,
                           Deployment *deployment) {
   Slot *target = location_slot(deployment, instruction->target);
   target->value = resolve_operand(deployment, &instruction->source);
+  target->changed = operand_changed(deployment, &instruction->source);
   return true;
 }
 
@@ -137,6 +164,7 @@ static bool execute_write_once(const InstrWriteOnce *instruction,
     destination->initialized = true;
     Slot *target = location_slot(deployment, instruction->target);
     target->value = resolve_operand(deployment, &instruction->source);
+    target->changed = true;
   }
   return true;
 }
@@ -146,6 +174,7 @@ static bool execute_copy(const InstrCopy *instruction, Deployment *deployment,
   if (!destination->initialized) {
     destination->initialized = true;
     destination->value = resolve_operand(deployment, &instruction->source);
+    destination->changed = true;
   }
   return true;
 }
