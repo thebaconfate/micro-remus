@@ -5,7 +5,7 @@
 
 struct Instruction;
 
-typedef enum ReactorType { REACTOR_NATIVE, REACTOR_COMPOSITE } ReactorType;
+typedef enum ReactorType { REACTOR_PRIMITIVE, REACTOR_COMPOSITE } ReactorType;
 
 typedef struct ReactorRef {
   ReactorType type;
