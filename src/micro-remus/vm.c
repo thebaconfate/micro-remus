@@ -115,6 +115,41 @@ static bool execute_sink(const InstrSink *instruction, Deployment *deployment) {
   return true;
 }
 
+static bool execute_constant(const InstrConstant *instruction,
+                             Slot *destination) {
+  if (!destination->initialized) {
+    destination->initialized = true;
+    destination->value = instruction->value;
+  }
+  return true;
+}
+
+static bool execute_write(const InstrWrite *instruction,
+                          Deployment *deployment) {
+  Slot *target = location_slot(deployment, instruction->target);
+  target->value = resolve_operand(deployment, &instruction->source);
+  return true;
+}
+
+static bool execute_write_once(const InstrWriteOnce *instruction,
+                               Deployment *deployment, Slot *destination) {
+  if (!destination->initialized) {
+    destination->initialized = true;
+    Slot *target = location_slot(deployment, instruction->target);
+    target->value = resolve_operand(deployment, &instruction->source);
+  }
+  return true;
+}
+
+static bool execute_copy(const InstrCopy *instruction, Deployment *deployment,
+                         Slot *destination) {
+  if (!destination->initialized) {
+    destination->initialized = true;
+    destination->value = resolve_operand(deployment, &instruction->source);
+  }
+  return true;
+}
+
 bool execute_instruction(const Instruction *instruction, Memory *memory,
                          Deployment *deployment, Slot *destination,
                          const Program *program) {
@@ -133,6 +168,15 @@ bool execute_instruction(const Instruction *instruction, Memory *memory,
                            destination);
   case I_SINK:
     return execute_sink(&instruction->as.sink, deployment);
+  case I_CONSTANT:
+    return execute_constant(&instruction->as.constant, destination);
+  case I_WRITE:
+    return execute_write(&instruction->as.write, deployment);
+  case I_WRITE_ONCE:
+    return execute_write_once(&instruction->as.write_once, deployment,
+                              destination);
+  case I_COPY:
+    return execute_copy(&instruction->as.copy, deployment, destination);
   }
   return false;
 }

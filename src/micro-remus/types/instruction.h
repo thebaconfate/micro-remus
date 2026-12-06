@@ -4,6 +4,7 @@
 #include "location.h"
 #include "operand.h"
 #include "reactor.h"
+#include "value.h"
 #include <stddef.h>
 
 typedef enum InstructionTag {
@@ -13,6 +14,10 @@ typedef enum InstructionTag {
   I_REACT,
   I_CONSUME,
   I_SINK,
+  I_CONSTANT,
+  I_WRITE,
+  I_WRITE_ONCE,
+  I_COPY,
 } InstructionTag;
 
 typedef struct InstrAllocMono {
@@ -44,6 +49,24 @@ typedef struct InstrSink {
   size_t output;
 } InstrSink;
 
+typedef struct InstrConstant {
+  ValueOption value;
+} InstrConstant;
+
+typedef struct InstrWrite {
+  Location target;
+  Operand source;
+} InstrWrite;
+
+typedef struct InstrWriteOnce {
+  Location target;
+  Operand source;
+} InstrWriteOnce;
+
+typedef struct InstrCopy {
+  Operand source;
+} InstrCopy;
+
 typedef struct Instruction {
   InstructionTag tag;
   union {
@@ -53,6 +76,10 @@ typedef struct Instruction {
     InstrReact react;
     InstrConsume consume;
     InstrSink sink;
+    InstrConstant constant;
+    InstrWrite write;
+    InstrWriteOnce write_once;
+    InstrCopy copy;
   } as;
 } Instruction;
 
