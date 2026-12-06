@@ -9,6 +9,10 @@ static bool primitive_add(const Slot *inputs, Slot *outputs) {
   ValueOption operand;
   for (size_t i = 0; i < 2; i++) {
     operand = inputs[i].value;
+    if (operand.tag == VAL_NONE) {
+      outputs[0].value = (ValueOption){.tag = VAL_NONE};
+      return true;
+    }
     if (operand.tag != VAL_NUMBER)
       return false;
     v.number += operand.as.number;
@@ -22,6 +26,10 @@ static bool primitive_mul(const Slot *inputs, Slot *outputs) {
   ValueOption operand;
   for (size_t i = 0; i < 2; i++) {
     operand = inputs[i].value;
+    if (operand.tag == VAL_NONE) {
+      outputs[0].value = (ValueOption){.tag = VAL_NONE};
+      return true;
+    }
     if (operand.tag != VAL_NUMBER)
       return false;
     v.number *= operand.as.number;

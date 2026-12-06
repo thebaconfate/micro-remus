@@ -36,7 +36,6 @@ typedef struct Memory {
   Deployment *deployments;
   size_t deployment_count;
   Slot *globals;
-  ValueOption *sinks;
   size_t next_free_slot;
   size_t next_deployment;
 } Memory;
